@@ -1,0 +1,10 @@
+{
+  "name": "claudeherdrux",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local browser front end for the Claude Code CLI, with a herdr view",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
