@@ -269,6 +269,7 @@ main { position: relative; grid-column: 2; } #topics { grid-column: 1; } #outlin
 #dragL { left: -4px; } #dragR { right: -4px; }
 .pane-btn { padding: 3px 7px; font-size: 13px; color: var(--muted); }
 body.hideL #toggleL, body.hideR #toggleR { color: var(--accent); border-color: var(--accent); }
+.keys.ro button { display: none; }
 </style>
 </head>
 <body>
@@ -786,6 +787,9 @@ function onServerEvent(ev) {
       hTranscript = ev.transcript;
       herdrStatus(ev.status);
       if (!ev.transcript) thread.querySelector('.empty') && (thread.querySelector('.empty').lastChild.textContent = 'No conversation log to show for this pane, so its terminal screen is shown below.');
+      hSelf = !!ev.self;
+      $('#termHint').textContent = hSelf ? 'Read only: this terminal is running the server for this page ·' : 'Click the screen to type into the pane ·';
+      $('#screenKeys').classList.toggle('ro', hSelf);
       input.placeholder = ev.self ? 'This is the session the server was started from — read only' : ev.isAgent ? 'Send a prompt to this herdr agent…' : 'Run a command in this shell…';
     }
     toBottom();
@@ -873,13 +877,16 @@ function syncTerm() {
     if (stick) toBottom();
   };
 }
+let hSelf = false; // the open pane is the one this page's server runs in: view only
+const SELF_NOTE = 'read only: this terminal is running the server for this page';
 async function termSend(op) {
+  if (hSelf) return flash(SELF_NOTE);
   const lastOp = termOps[termOps.length - 1];
   if (op.text && lastOp && lastOp.text) lastOp.text += op.text; else termOps.push(op);
   if (termBusy) return;
   termBusy = true;
   while (termOps.length) {
-    try { await api('POST', '/api/herdr/input', { target: herdr, ops: termOps.splice(0) }); } catch (e) { termOps = []; alert(e.message); }
+    try { await api('POST', '/api/herdr/input', { target: herdr, ops: termOps.splice(0) }); } catch (e) { termOps = []; flash(e.message); }
   }
   termBusy = false;
 }
