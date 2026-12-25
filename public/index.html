@@ -1544,8 +1544,9 @@ function buildKeymap(keys) {
     pad('alt+shift+up / down') + 'previous / next question',
     pad('alt+[ / alt+]') + 'hide or show the side panels',
     pad('ctrl+k') + 'search; up/down step through results',
-    pad('ctrl+h / ctrl+l') + 'move left / right: tree, message box, question list',
-    pad('  back to the chat') + 'Esc from a list or from search; ctrl+l from the left, ctrl+h from the right',
+    pad('ctrl+, / ctrl+.') + 'move left / right: tree, message box, question list',
+    pad('ctrl+h / ctrl+l') + 'the same, where the browser leaves those keys to the page',
+    pad('  back to the chat') + 'Esc from a list or from search; ctrl+. from the left, ctrl+, from the right',
     pad('  in a list') + 'j/k or up/down move and the middle follows, g/G first/last,',
     pad('') + 'Enter stay there and type, h/l fold, r rename, / search, Esc back',
     pad('page up / page down') + 'scroll the conversation (ctrl+u / ctrl+d when the box is empty)',
@@ -1954,7 +1955,7 @@ function kbFocus(side) {
   kb.idx = Math.max(0, at);
   $(side === 'L' ? '#topics' : '#outline').focus();
   kbPaint();
-  flash('j/k move · Enter or Esc: back to the chat' + (side === 'L' ? ' (or Ctrl+L)' : ' (or Ctrl+H)'));
+  flash('j/k move · Enter or Esc: back to the chat' + (side === 'L' ? ' (or Ctrl+. )' : ' (or Ctrl+, )'));
 }
 for (const side of ['L', 'R']) {
   const panel = $(side === 'L' ? '#topics' : '#outline');
@@ -1993,10 +1994,11 @@ for (const side of ['L', 'R']) {
 }
 document.addEventListener('keydown', (e) => {
   if (pop.mode) return;
-  if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && (e.code === 'KeyH' || e.code === 'KeyL')) {
-    // Ctrl+H moves left, Ctrl+L moves right: tree <-> message box <-> question list
+  if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && ['KeyH', 'KeyL', 'Comma', 'Period'].includes(e.code)) {
+    // Ctrl+H moves left, Ctrl+L moves right: tree <-> message box <-> question list.
+    // Ctrl+, and Ctrl+. (the < and > keys) do the same, for browsers where Ctrl+L belongs to the address bar.
     e.preventDefault();
-    const left = e.code === 'KeyH';
+    const left = e.code === 'KeyH' || e.code === 'Comma';
     // go by where the cursor really is, so the search box counts as the left panel and the way back to the chat is always one step
     const el = document.activeElement, at = el && el.closest('#topics') ? 'L' : el && el.closest('#outline') ? 'R' : null;
     kbFocus(at === 'L' ? (left ? 'L' : null) : at === 'R' ? (left ? null : 'R') : left ? 'L' : 'R');
