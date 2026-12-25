@@ -1545,6 +1545,7 @@ function buildKeymap(keys) {
     pad('alt+[ / alt+]') + 'hide or show the side panels',
     pad('ctrl+k') + 'search; up/down step through results',
     pad('ctrl+h / ctrl+l') + 'move left / right: tree, message box, question list',
+    pad('  back to the chat') + 'Esc from a list or from search; ctrl+l from the left, ctrl+h from the right',
     pad('  in a list') + 'j/k or up/down move and the middle follows, g/G first/last,',
     pad('') + 'Enter stay there and type, h/l fold, r rename, / search, Esc back',
     pad('page up / page down') + 'scroll the conversation (ctrl+u / ctrl+d when the box is empty)',
@@ -1953,6 +1954,7 @@ function kbFocus(side) {
   kb.idx = Math.max(0, at);
   $(side === 'L' ? '#topics' : '#outline').focus();
   kbPaint();
+  flash('j/k move · Enter or Esc: back to the chat' + (side === 'L' ? ' (or Ctrl+L)' : ' (or Ctrl+H)'));
 }
 for (const side of ['L', 'R']) {
   const panel = $(side === 'L' ? '#topics' : '#outline');
@@ -1995,7 +1997,9 @@ document.addEventListener('keydown', (e) => {
     // Ctrl+H moves left, Ctrl+L moves right: tree <-> message box <-> question list
     e.preventDefault();
     const left = e.code === 'KeyH';
-    kbFocus(kb.side === 'L' ? (left ? 'L' : null) : kb.side === 'R' ? (left ? null : 'R') : left ? 'L' : 'R');
+    // go by where the cursor really is, so the search box counts as the left panel and the way back to the chat is always one step
+    const el = document.activeElement, at = el && el.closest('#topics') ? 'L' : el && el.closest('#outline') ? 'R' : null;
+    kbFocus(at === 'L' ? (left ? 'L' : null) : at === 'R' ? (left ? null : 'R') : left ? 'L' : 'R');
     return;
   }
   const page = e.key === 'PageDown' || (e.ctrlKey && e.code === 'KeyD' && !input.value) ? 1 : e.key === 'PageUp' || (e.ctrlKey && e.code === 'KeyU' && !input.value) ? -1 : 0;

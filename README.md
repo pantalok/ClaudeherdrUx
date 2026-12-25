@@ -118,6 +118,8 @@ the action to another key in herdr's config.
   topic opens) while the keyboard stays in the list; `g`/`G` jump to the first/last row, Enter
   stays on that place and moves to the message box, `h`/`l` fold, `r` renames, `/` searches, Esc
   goes back to the message box. `Ctrl+K` goes straight to search; Up/Down step through the results.
+  To get back to the message box: Esc from a list or from search, or `Ctrl+L` from the left side and `Ctrl+H` from
+  the right.
 - Page Up / Page Down scroll the conversation from the message box (`Ctrl+U` / `Ctrl+D` when
   the box is empty).
 - Rename, new and close use small in-page dialogs, so the browser cannot suppress them. In
