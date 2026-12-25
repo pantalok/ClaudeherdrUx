@@ -114,8 +114,10 @@ the action to another key in herdr's config.
   can be bookmarked.
 - Double-click a workspace, tab, pane or topic name to rename it.
 - `Ctrl+H` / `Ctrl+L` move left and right between the tree, the message box and the question
-  list. In a list: `j`/`k` move, Enter opens, `h`/`l` fold, `r` renames, `/` searches, Esc goes
-  back to the message box.
+  list. In a list: `j`/`k` or the arrow keys move and the middle follows (a question scrolls into view, a pane or
+  topic opens) while the keyboard stays in the list; `g`/`G` jump to the first/last row, Enter
+  stays on that place and moves to the message box, `h`/`l` fold, `r` renames, `/` searches, Esc
+  goes back to the message box. `Ctrl+K` goes straight to search; Up/Down step through the results.
 - Page Up / Page Down scroll the conversation from the message box (`Ctrl+U` / `Ctrl+D` when
   the box is empty).
 - Rename, new and close use small in-page dialogs, so the browser cannot suppress them. In

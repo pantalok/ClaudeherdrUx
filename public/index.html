@@ -1161,11 +1161,17 @@ async function loadAgents() {
 let hereKey = null, prevKey = null;
 let recent = JSON.parse(localStorage.getItem('recent') || '[]');
 let fromHistory = false;
+// following: 0 normally; while you step through the tree with the keyboard it is 1 for the first place and 2 after,
+// so the whole walk is one step in the browser history and "back to where you were" still means where you started.
+let following = 0;
 const moveTo = (key) => {
   if (key !== hereKey) {
-    if (!fromHistory) window.history[hereKey ? 'pushState' : 'replaceState']({ key }, '', '#' + key);
-    prevKey = hereKey; hereKey = key;
+    if (!fromHistory) window.history[hereKey && following < 2 ? 'pushState' : 'replaceState']({ key }, '', '#' + key);
+    if (following < 2) prevKey = hereKey;
+    hereKey = key;
+    if (following) following = 2;
   }
+  if (following) return;
   recent = [key, ...recent.filter((k) => k !== key)].slice(0, 8);
   localStorage.setItem('recent', JSON.stringify(recent));
 };
@@ -1539,7 +1545,8 @@ function buildKeymap(keys) {
     pad('alt+[ / alt+]') + 'hide or show the side panels',
     pad('ctrl+k') + 'search; up/down step through results',
     pad('ctrl+h / ctrl+l') + 'move left / right: tree, message box, question list',
-    pad('  in a list') + 'j/k move, Enter open, h/l fold, r rename, / search, Esc back',
+    pad('  in a list') + 'j/k or up/down move and the middle follows, g/G first/last,',
+    pad('') + 'Enter stay there and type, h/l fold, r rename, / search, Esc back',
     pad('page up / page down') + 'scroll the conversation (ctrl+u / ctrl+d when the box is empty)',
     pad('alt+z') + 'fold all answers to an outline / open them again',
     pad('browser back / forward') + 'the places you were in',
@@ -1916,8 +1923,30 @@ function kbPaint() {
   rows[kb.idx].classList.add('kb');
   rows[kb.idx].scrollIntoView({ block: 'nearest' });
 }
+// The middle follows the highlighted row: a question scrolls into view, a pane or topic opens. The keyboard stays in the list.
+let followTimer = null;
+function kbFollow() {
+  clearTimeout(followTimer);
+  const side = kb.side, row = kbRows()[kb.idx];
+  if (!row) return;
+  if (side === 'R') { const t = document.getElementById(row.dataset.q); if (t) t.scrollIntoView({ block: 'start' }); return; }
+  if (row.classList.contains('hrow') || row.classList.contains('on')) return; // a workspace line only folds; the open place is already shown
+  followTimer = setTimeout(() => {
+    const rows = kbRows(), i = rows.indexOf(row);
+    if (kb.side !== 'L' || i < 0) return;
+    following = following || 1;
+    try { row.click(); } finally {
+      // opening a place puts the cursor in the message box; take it back to the list
+      kb.side = 'L'; kb.idx = i;
+      $('#topics').focus();
+      kbPaint();
+    }
+  }, 140);
+}
 function kbFocus(side) {
-  if (!side) { kb.side = null; kbPaint(); input.focus(); return; }
+  clearTimeout(followTimer);
+  if (!side) { kb.side = null; kbPaint(); input.focus(); if (following) { following = 0; if (hereKey) moveTo(hereKey); } return; }
+  following = 0;
   document.body.classList.remove('hide' + side);
   kb.side = side;
   const at = kbRows().findIndex((r) => r.classList.contains('on'));
@@ -1927,17 +1956,23 @@ function kbFocus(side) {
 }
 for (const side of ['L', 'R']) {
   const panel = $(side === 'L' ? '#topics' : '#outline');
-  panel.addEventListener('blur', () => { if (kb.side === side) { kb.side = null; kbPaint(); } });
+  panel.addEventListener('blur', () => {
+    if (kb.side === side) { kb.side = null; kbPaint(); }
+    // left the tree some other way (a click, say): the walk is over, so the place you ended on counts as visited
+    setTimeout(() => { if (kb.side !== 'L' && following) { following = 0; if (hereKey) moveTo(hereKey); } }, 0);
+  });
   panel.addEventListener('keydown', (e) => {
     if (kb.side !== side || e.target !== panel || e.ctrlKey || e.altKey || e.metaKey) return;
     const rows = kbRows(), row = rows[kb.idx];
-    const k = e.key;
+    const k = e.key, was = kb.idx;
     if (k === 'j' || k === 'ArrowDown') kb.idx = Math.min(rows.length - 1, kb.idx + 1);
     else if (k === 'k' || k === 'ArrowUp') kb.idx = Math.max(0, kb.idx - 1);
     else if (k === 'g' || k === 'Home') kb.idx = 0;
     else if (k === 'G' || k === 'End') kb.idx = rows.length - 1;
-    else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); return kbFocus(null); }
-    else if (k === '/' && side === 'L') { e.preventDefault(); $('#search').focus(); return; }
+    if (kb.idx !== was) { e.preventDefault(); kbPaint(); return kbFollow(); }
+    if (['j', 'k', 'g', 'G', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(k)) return e.preventDefault();
+    if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); return kbFocus(null); }
+    else if (k === '/') { e.preventDefault(); $('#search').focus(); return; }
     else if (row && (k === 'h' || k === 'l' || k === 'ArrowLeft' || k === 'ArrowRight' || k === ' ')) {
       // fold or unfold a workspace (or Topics)
       const open = !row.classList.contains('shut');
@@ -1945,7 +1980,8 @@ for (const side of ['L', 'R']) {
       if (row.classList.contains('ws') && open !== want) { row.click(); panel.focus(); }
     } else if (row && k === 'Enter') {
       const fold = row.classList.contains('hrow');
-      row.click();
+      clearTimeout(followTimer);
+      if (side === 'R') kbFollow(); else if (fold || !row.classList.contains('on')) { following = fold ? following : 0; row.click(); }
       if (fold) panel.focus(); else kbFocus(null);
     } else if (row && k === 'r' && side === 'L') row.dispatchEvent(new MouseEvent('dblclick'));
     else return;
