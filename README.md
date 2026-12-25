@@ -62,9 +62,12 @@ pane. Everything keeps running in herdr; the page is a second view.
   from the agent's own session transcript. Remote agents and plain shells show
   their terminal screen.
 - The message box sends a prompt to an agent, or runs a command in a shell pane.
-- "Terminal" shows the pane's live screen in colour. Click it to type straight into
-  the pane (keys, Ctrl+C, paste). It opens by itself when an agent is blocked on an
-  approval prompt.
+- "Terminal" shows the pane's live screen in colour. Click the screen to type straight into
+  the pane (keys, Enter, arrows, Tab, Ctrl+C, paste); the buttons under it send single keys.
+  `Ctrl+<` or a click in the message box leaves it. It opens by itself when an agent is blocked
+  on an approval prompt.
+- The pane the server itself was started from is shown read only, so the page cannot type into
+  its own server.
 - Hover a host, workspace or tab and press "+" to add a workspace, tab or split pane.
 
 ### Names
